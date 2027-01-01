@@ -4396,6 +4396,7 @@ def test_background_index_rebuild():
 
 
 
+@pytest.mark.vector_test
 def test_query_consistency_before_and_after_index_build():
     """Verify that query_vectors returns consistent nearest-neighbour results
     whether the vector index has been built (ANN path) or not (brute-force
@@ -5225,6 +5226,7 @@ def wait_for_index_rebuild(conn, bucket_name, index_name, timeout=60, poll_inter
     raise AssertionError(f'index rebuild did not complete within {timeout}s, stats: {stats}')
 
 
+@pytest.mark.vector_test
 def test_delete_vectors_triggers_rebuild():
     """Verify that deletes alone — with no concurrent inserts — trigger the background
     index rebuild via the delete-ratio threshold.
@@ -6689,6 +6691,7 @@ def test_concurrent_conditional_lock_acquisition():
 
 
 
+@pytest.mark.vector_test
 def test_below_threshold_no_rebuild():
     """Test that inserting fewer vectors than the threshold does not trigger a rebuild.
     Queries should still work via brute-force search (no vector index needed)."""
@@ -6842,6 +6845,7 @@ def verify_max_concurrency(spawn_events, finish_events, max_concurrent):
     return peak
 
 
+@pytest.mark.vector_test
 def test_concurrent_rebuild_limit():
     """Test that the background rebuild system respects the max_concurrent_rebuilds limit.
     Creates multiple indexes, inserts vectors concurrently, then verifies via the ceph
@@ -7359,6 +7363,7 @@ def test_explain_plan_ivf_nprobes():
     _ = _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_lock_timestamp_refresh_during_rebuild():
     """Prove the main loop refreshes the distributed lock *while* an index
     rebuild is in flight. This is the critical coordination point between two
@@ -7530,6 +7535,7 @@ def test_lock_timestamp_refresh_during_rebuild():
         set_rgw_config_option('rgw_s3vector_index_rebuild_cooldown', 5)
 
 
+@pytest.mark.vector_test
 def test_sustained_writes_below_threshold_bounded_spawns():
     """Continuous put_vectors calls while staying below the rebuild threshold
     must not cause a coroutine spawn on every call. The last_rebuild_epoch is
@@ -7660,6 +7666,7 @@ def _wait_for_new_finish_event(bucket_name, start_time, timeout=90):
         f'(start_time={start_time})')
 
 
+@pytest.mark.vector_test
 def test_background_new_config_options():
     """Smoke-test that all five new 4-tier routing config options are accepted
     by the daemon and read back correctly via the admin API."""
@@ -7690,6 +7697,7 @@ def test_background_new_config_options():
     log.info('PASS: all 8 new/changed config options accepted by daemon')
 
 
+@pytest.mark.vector_test
 def test_background_insert_append_tier():
     """Verify that after the first full rebuild (INSERT_REBUILD), subsequent
     small inserts trigger INSERT_APPEND (optimize_indices APPEND) rather than
@@ -7787,6 +7795,7 @@ def test_background_insert_append_tier():
         _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_background_delete_compact_tier():
     """Verify that deletes crossing the 5% ghost threshold trigger the DELETE_COMPACT
     tier (not a full REBUILD): a FINISH event appears but numIndexSegments is unchanged
@@ -7873,6 +7882,7 @@ def test_background_delete_compact_tier():
         _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_background_delete_compact_materializes_deletions():
     """DELETE-tier COMPACT must materialize ALL deletions (threshold=0), not just the
     fragments past Lance's default 10% threshold, so the ghost (tombstoned) rows that
@@ -7960,6 +7970,7 @@ def test_background_delete_compact_materializes_deletions():
         _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_background_segment_merge_tier():
     """Verify that accumulating 8+ delta segments triggers the SEGMENT_MERGE tier,
     collapsing them back to 1.
@@ -8040,6 +8051,7 @@ def test_background_segment_merge_tier():
         _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_background_abs_threshold_fires_before_ratio():
     """Verify that max_unindexed_abs fires even when the ratio is below
     insert_rebuild_ratio.
@@ -8155,6 +8167,7 @@ def _reset_memory_tier_options():
     set_rgw_config_option('rgw_s3vector_max_concurrent_rebuilds', 4)
 
 
+@pytest.mark.vector_test
 def test_background_memory_ceiling_blocks_first_build():
     """A table that has no index yet and whose first (full) build would exceed the
     memory ceiling must NOT be built: the operator gets a memory_ceiling_reached
@@ -8195,6 +8208,7 @@ def test_background_memory_ceiling_blocks_first_build():
         _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_background_memory_ceiling_falls_through_to_append():
     """When RETRAIN/REBUILD is due (drift) but vetoed by the memory ceiling, the table
     must keep being maintained by the cheap tiers (here INSERT_APPEND) instead of being
@@ -8272,6 +8286,7 @@ def test_background_memory_ceiling_falls_through_to_append():
         _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_background_small_fragment_compact_tier():
     """Many small per-PutVectors fragments trigger FRAGMENT_COMPACT (COMPACT + PRUNE,
     no index change) via rgw_s3vector_index_max_small_fragments; the trigger counts
@@ -8358,6 +8373,7 @@ def test_background_small_fragment_compact_tier():
         _delete_vector_bucket(conn, bucket_name)
 
 
+@pytest.mark.vector_test
 def test_background_append_piggyback_compact():
     """INSERT_APPEND no longer compacts on every cycle: it piggy-backs COMPACT (+PRUNE)
     only when the small-fragment trigger is set, which keeps the fragment count
