@@ -4008,8 +4008,7 @@ def test_put_vectors_payload_size():
     assert exc_info.value.response['ResponseMetadata']['HTTPStatusCode'] == 400
 
     # cleanup
-    _ = conn.delete_index(vectorBucketName=bucket_name, indexName=index_name)
-    _ = conn.delete_vector_bucket(vectorBucketName=bucket_name)
+    _ = _delete_vector_bucket(conn, bucket_name)
     _delete_s3_bucket_for_vector_bucket(bucket_name)
 
 
